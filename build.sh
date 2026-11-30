@@ -98,6 +98,22 @@ mkdir -p site/app
 cp index.html pwa/manifest.json pwa/sw.js pwa/icon-192.png pwa/icon-512.png pwa/icon-maskable-512.png site/app/
 echo "assembled site/ (landing page + app at /app/)"
 
+# The landing page's JSON-LD names the shipped version. It was hand-written and went
+# stale the first time we cut a release, so stamp it from VERSION like everything else.
+python3 - <<'STAMP'
+import re
+from pathlib import Path
+version = Path("VERSION").read_text().strip()
+page = Path("site/index.html")
+html = page.read_text()
+new, n = re.subn(r'("softwareVersion":\s*")[^"]*(")', lambda m: m.group(1) + version + m.group(2), html)
+if n != 1:
+    raise SystemExit(f'site/index.html: expected one "softwareVersion", found {n}')
+if new != html:
+    page.write_text(new)
+    print(f"stamped softwareVersion {version} into site/index.html")
+STAMP
+
 # sitemap.xml, generated so lastmod tracks the build rather than drifting
 python3 - <<'SITEMAP'
 from datetime import datetime, timezone
